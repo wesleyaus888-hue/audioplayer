@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html>
 <head>
 <meta charset="UTF-8">
-<title>智能听书播放器</title>
+<title>Player</title>
 <style>
 body { font-family: Arial; padding: 20px; background:#111; color:#fff; }
 .controls { margin-bottom: 15px; }
@@ -13,13 +13,10 @@ input, select { padding:5px; }
 </head>
 <body>
 
-<h2>🎧 智能自动听书播放器</h2>
-
 <div class="controls">
-  📍 集数：
-  <input type="number" id="startEp" value="656">
+  🎯 <input type="number" id="startEp" value="656">
 
-  ⚡ 倍速：
+  ⚡ 
   <select id="speed">
     <option value="1">1x</option>
     <option value="1.25">1.25x</option>
@@ -29,12 +26,12 @@ input, select { padding:5px; }
 
   <br>
 
-  <button onclick="startPlay()">▶️ 播放</button>
-  <button onclick="prev()">⏮️ 上一集</button>
-  <button onclick="next()">⏭️ 下一集</button>
+  <button onclick="startPlay()">▶️</button>
+  <button onclick="prev()">⏮️</button>
+  <button onclick="next()">⏭️</button>
 </div>
 
-<div id="nowPlaying">🎧 当前播放：-</div>
+<div id="nowPlaying">🎧 -</div>
 
 <audio id="player" controls></audio>
 
@@ -49,7 +46,6 @@ let current = 0;
 
 const player = document.getElementById("player");
 
-// 生成播放列表
 for (let i = start; i <= end; i += step) {
     let from = i;
     let to = i + 4;
@@ -57,29 +53,25 @@ for (let i = start; i <= end; i += step) {
     playlist.push(`${baseUrl}${from}-${to}.mp3`);
 }
 
-// 更新当前显示
-function updateNowPlaying() {
+function updateNowPlaying(ep=null) {
     let from = start + current * step;
     let to = from + 4;
     if (to > end) to = end;
+    let currentEp = ep ? ep : from;
 
     document.getElementById("nowPlaying").innerText =
-        `🎧 当前播放：第 ${from} - ${to} 集`;
+        `🎧 ${from}-${to} (${currentEp})`;
 }
 
-// 找索引
 function findIndex(ep) {
     return Math.floor((ep - start) / step);
 }
 
-// 播放
 function playTrack(index) {
     if (index < 0 || index >= playlist.length) return;
 
     current = index;
     localStorage.setItem("current", current);
-
-    updateNowPlaying();
 
     player.src = playlist[current];
 
@@ -88,33 +80,25 @@ function playTrack(index) {
         player.playbackRate = speed;
         player.play();
     };
+
+    updateNowPlaying();
 }
 
-// 自动跳过失效
-player.addEventListener("error", () => {
-    next();
-});
+player.addEventListener("error", () => next());
+player.addEventListener("ended", () => next());
 
-// 自动下一首
-player.addEventListener("ended", () => {
-    next();
-});
-
-// 下一集
 function next() {
     current++;
     if (current >= playlist.length) current = 0;
     playTrack(current);
 }
 
-// 上一集
 function prev() {
     current--;
     if (current < 0) current = 0;
     playTrack(current);
 }
 
-// 开始播放
 function startPlay() {
     const ep = parseInt(document.getElementById("startEp").value);
     const speed = parseFloat(document.getElementById("speed").value);
@@ -124,14 +108,13 @@ function startPlay() {
 
     localStorage.setItem("speed", speed);
 
+    updateNowPlaying(ep);
     playTrack(current);
 }
 
-// 恢复进度
 window.onload = () => {
     const saved = localStorage.getItem("current");
     if (saved) current = parseInt(saved);
-
     playTrack(current);
 };
 </script>
