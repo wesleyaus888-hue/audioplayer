@@ -8,6 +8,7 @@ body { font-family: Arial; padding: 20px; background:#111; color:#fff; }
 .controls { margin-bottom: 15px; }
 button { margin:5px; padding:8px 12px; }
 input, select { padding:5px; }
+#nowPlaying { margin:10px 0; font-size:18px; color:#00ffcc; }
 </style>
 </head>
 <body>
@@ -33,6 +34,8 @@ input, select { padding:5px; }
   <button onclick="next()">⏭️ 下一集</button>
 </div>
 
+<div id="nowPlaying">🎧 当前播放：-</div>
+
 <audio id="player" controls></audio>
 
 <script>
@@ -54,6 +57,16 @@ for (let i = start; i <= end; i += step) {
     playlist.push(`${baseUrl}${from}-${to}.mp3`);
 }
 
+// 更新当前显示
+function updateNowPlaying() {
+    let from = start + current * step;
+    let to = from + 4;
+    if (to > end) to = end;
+
+    document.getElementById("nowPlaying").innerText =
+        `🎧 当前播放：第 ${from} - ${to} 集`;
+}
+
 // 找索引
 function findIndex(ep) {
     return Math.floor((ep - start) / step);
@@ -66,8 +79,15 @@ function playTrack(index) {
     current = index;
     localStorage.setItem("current", current);
 
+    updateNowPlaying();
+
     player.src = playlist[current];
-    player.play().catch(() => {});
+
+    player.onloadedmetadata = () => {
+        const speed = parseFloat(localStorage.getItem("speed") || 1);
+        player.playbackRate = speed;
+        player.play();
+    };
 }
 
 // 自动跳过失效
@@ -102,7 +122,6 @@ function startPlay() {
     current = findIndex(ep);
     if (current < 0) current = 0;
 
-    player.playbackRate = speed;
     localStorage.setItem("speed", speed);
 
     playTrack(current);
@@ -111,13 +130,7 @@ function startPlay() {
 // 恢复进度
 window.onload = () => {
     const saved = localStorage.getItem("current");
-    const speed = localStorage.getItem("speed");
-
     if (saved) current = parseInt(saved);
-    if (speed) {
-        player.playbackRate = parseFloat(speed);
-        document.getElementById("speed").value = speed;
-    }
 
     playTrack(current);
 };
