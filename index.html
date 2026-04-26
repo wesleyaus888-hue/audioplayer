@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>智能听书播放器</title>
+<style>
+body { font-family: Arial; padding: 20px; background:#111; color:#fff; }
+.controls { margin-bottom: 15px; }
+button { margin:5px; padding:8px 12px; }
+input, select { padding:5px; }
+</style>
+</head>
+<body>
+
+<h2>🎧 智能自动听书播放器</h2>
+
+<div class="controls">
+  📍 集数：
+  <input type="number" id="startEp" value="656">
+
+  ⚡ 倍速：
+  <select id="speed">
+    <option value="1">1x</option>
+    <option value="1.25">1.25x</option>
+    <option value="1.5">1.5x</option>
+    <option value="2">2x</option>
+  </select>
+
+  <br>
+
+  <button onclick="startPlay()">▶️ 播放</button>
+  <button onclick="prev()">⏮️ 上一集</button>
+  <button onclick="next()">⏭️ 下一集</button>
+</div>
+
+<audio id="player" controls></audio>
+
+<script>
+const start = 656;
+const end = 4479;
+const step = 5;
+const baseUrl = "https://mp3.ytysxs.top/2024/13288/";
+
+let playlist = [];
+let current = 0;
+
+const player = document.getElementById("player");
+
+// 生成播放列表
+for (let i = start; i <= end; i += step) {
+    let from = i;
+    let to = i + 4;
+    if (to > end) to = end;
+    playlist.push(`${baseUrl}${from}-${to}.mp3`);
+}
+
+// 找索引
+function findIndex(ep) {
+    return Math.floor((ep - start) / step);
+}
+
+// 播放
+function playTrack(index) {
+    if (index < 0 || index >= playlist.length) return;
+
+    current = index;
+    localStorage.setItem("current", current);
+
+    player.src = playlist[current];
+    player.play().catch(() => {});
+}
+
+// 自动跳过失效
+player.addEventListener("error", () => {
+    next();
+});
+
+// 自动下一首
+player.addEventListener("ended", () => {
+    next();
+});
+
+// 下一集
+function next() {
+    current++;
+    if (current >= playlist.length) current = 0;
+    playTrack(current);
+}
+
+// 上一集
+function prev() {
+    current--;
+    if (current < 0) current = 0;
+    playTrack(current);
+}
+
+// 开始播放
+function startPlay() {
+    const ep = parseInt(document.getElementById("startEp").value);
+    const speed = parseFloat(document.getElementById("speed").value);
+
+    current = findIndex(ep);
+    if (current < 0) current = 0;
+
+    player.playbackRate = speed;
+    localStorage.setItem("speed", speed);
+
+    playTrack(current);
+}
+
+// 恢复进度
+window.onload = () => {
+    const saved = localStorage.getItem("current");
+    const speed = localStorage.getItem("speed");
+
+    if (saved) current = parseInt(saved);
+    if (speed) {
+        player.playbackRate = parseFloat(speed);
+        document.getElementById("speed").value = speed;
+    }
+
+    playTrack(current);
+};
+</script>
+
+</body>
+</html>
